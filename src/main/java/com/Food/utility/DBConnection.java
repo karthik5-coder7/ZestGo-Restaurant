@@ -1,15 +1,34 @@
 
 package com.Food.utility;
 
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.TimeUnit;
+import java.util.logging.Logger;
 
+/**
+ * Central database access point.
+ *
+ * Uses a small connection pool to reuse database connections.
+ * Compatible with existing DAOs.
+ * Connected to TiDB Cloud.
+ */
 public class DBConnection {
+
+    private static final Logger LOG =
+            Logger.getLogger(DBConnection.class.getName());
 
     private static final String URL =
             "jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/food_delivery_application"
-            + "?sslMode=VERIFY_IDENTITY&serverTimezone=UTC";
+            + "?sslMode=VERIFY_IDENTITY&serverTimezone=UTC"
+            + "&connectTimeout=10000&socketTimeout=30000";
 
     private static final String USERNAME =
             System.getenv().getOrDefault(
@@ -20,52 +39,167 @@ public class DBConnection {
     private static final String PASSWORD =
             System.getenv("DB_PASSWORD");
 
+    private static final int POOL_SIZE = 8;
+
+    private static final long BORROW_TIMEOUT_MS = 8000;
+
+    private static final BlockingQueue<Connection> POOL =
+            new ArrayBlockingQueue<>(POOL_SIZE);
+
+    static {
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+        } catch (ClassNotFoundException e) {
+            LOG.severe("MYSQL JDBC DRIVER NOT FOUND: " + e.getMessage());
+        }
+    }
+
+    private DBConnection() {
+        // Static utility class
+    }
+
+    /**
+     * Borrows a connection from the pool.
+     */
     public static Connection getConnection() {
 
         try {
 
-            Class.forName("com.mysql.cj.jdbc.Driver");
-
-            if (PASSWORD == null || PASSWORD.isEmpty()) {
-
-                System.out.println(
-                        "DB ERROR: DB_PASSWORD environment variable is missing"
-                );
-
-                return null;
-            }
-
-            System.out.println("===== DB CONNECTION TEST =====");
-            System.out.println("DB USERNAME = " + USERNAME);
-            System.out.println("DB PASSWORD SET = true");
-
-            Connection con = DriverManager.getConnection(
-                    URL,
-                    USERNAME,
-                    PASSWORD
+            Connection pooled = POOL.poll(
+                    BORROW_TIMEOUT_MS,
+                    TimeUnit.MILLISECONDS
             );
 
-            System.out.println("=================================");
-            System.out.println("TIDB DATABASE CONNECTED SUCCESSFULLY");
-            System.out.println("=================================");
+            if (pooled == null) {
+                LOG.warning("DB pool empty - creating new connection");
+                return wrap(createConnection());
+            }
 
-            return con;
+            if (isUsable(pooled)) {
+                return wrap(pooled);
+            }
 
-        } catch (ClassNotFoundException e) {
+            closeQuietly(pooled);
+            LOG.warning("Stale pooled connection replaced");
 
-            System.out.println("MYSQL JDBC DRIVER NOT FOUND");
-            e.printStackTrace();
+            return wrap(createConnection());
+
+        } catch (InterruptedException e) {
+
+            Thread.currentThread().interrupt();
 
         } catch (SQLException e) {
 
-            System.out.println("===== TIDB DATABASE ERROR =====");
-            System.out.println("Error Code: " + e.getErrorCode());
-            System.out.println("SQL State: " + e.getSQLState());
-            System.out.println("Message: " + e.getMessage());
-
-            e.printStackTrace();
+            LOG.severe("DB connection failed: " + e.getMessage());
+            return null;
         }
 
-        return null;
+        try {
+            return wrap(createConnection());
+        } catch (SQLException ex) {
+            LOG.severe("DB connection failed: " + ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Creates a new TiDB Cloud connection.
+     */
+    private static Connection createConnection() throws SQLException {
+
+        if (PASSWORD == null || PASSWORD.isEmpty()) {
+            throw new SQLException(
+                    "DB_PASSWORD environment variable is missing"
+            );
+        }
+
+        return DriverManager.getConnection(
+                URL,
+                USERNAME,
+                PASSWORD
+        );
+    }
+
+    /**
+     * Returns the connection to the pool when close() is called.
+     */
+    private static Connection wrap(final Connection real) {
+
+        InvocationHandler handler = new InvocationHandler() {
+
+            @Override
+            public Object invoke(
+                    Object proxy,
+                    Method method,
+                    Object[] args
+            ) throws Throwable {
+
+                String name = method.getName();
+
+                if ("close".equals(name)) {
+                    returnConnection(real);
+                    return null;
+                }
+
+                if ("isClosed".equals(name)) {
+                    return Boolean.FALSE;
+                }
+
+                try {
+
+                    return method.invoke(real, args);
+
+                } catch (InvocationTargetException e) {
+
+                    Throwable cause = e.getCause();
+
+                    if (cause != null) {
+                        throw cause;
+                    }
+
+                    throw e;
+                }
+            }
+        };
+
+        return (Connection) Proxy.newProxyInstance(
+                DBConnection.class.getClassLoader(),
+                new Class<?>[]{Connection.class},
+                handler
+        );
+    }
+
+    /**
+     * Returns a healthy connection to the pool.
+     */
+    private static void returnConnection(Connection real) {
+
+        if (isUsable(real) && POOL.offer(real)) {
+            return;
+        }
+
+        closeQuietly(real);
+    }
+
+    private static boolean isUsable(Connection con) {
+
+        try {
+            return con != null && con.isValid(2);
+        } catch (SQLException e) {
+            return false;
+        }
+    }
+
+    private static void closeQuietly(Connection con) {
+
+        try {
+
+            if (con != null) {
+                con.close();
+            }
+
+        } catch (SQLException ignored) {
+            // Connection already broken
+        }
     }
 }

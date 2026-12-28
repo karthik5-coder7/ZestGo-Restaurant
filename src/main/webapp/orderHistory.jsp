@@ -10,7 +10,29 @@
 List<Order> orders =
         (List<Order>) request.getAttribute("orders");
 
-OrderDAOimpl dao = new OrderDAOimpl();
+/*
+   PERFORMANCE FIX (N+1):
+   Item lists used to be fetched with one database query PER order.
+   They are now fetched for ALL orders in a single query before the
+   rendering loop starts.
+*/
+
+java.util.Map<Integer, java.util.List<OrderItem>> itemsByOrder =
+        new java.util.HashMap<>();
+
+if(orders != null && !orders.isEmpty()){
+
+    java.util.List<Integer> orderIds =
+            new java.util.ArrayList<>();
+
+    for(Order o : orders){
+        orderIds.add(o.getOrderId());
+    }
+
+    itemsByOrder =
+        new OrderDAOimpl()
+            .getOrderItemsByOrderIds(orderIds);
+}
 %>
 
 <!DOCTYPE html>
@@ -24,6 +46,11 @@ OrderDAOimpl dao = new OrderDAOimpl();
       content="width=device-width, initial-scale=1.0">
 
 <title>ZestGo - My Orders</title>
+
+<!-- ZestGo PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F2A2E">
+<link rel="apple-touch-icon" href="Image/ZestGo-192.png">
 
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       rel="stylesheet">
@@ -1999,8 +2026,17 @@ else
 
 <%
 
-    List<OrderItem> items =
-        dao.getOrderItems(order.getOrderId());
+    /* PERFORMANCE FIX: items come from the single pre-fetched batch,
+       no per-order query anymore. */
+
+    java.util.List<OrderItem> items =
+        itemsByOrder.get(
+            order.getOrderId()
+        );
+
+    if(items == null){
+        items = java.util.Collections.emptyList();
+    }
 
     for(OrderItem item : items)
     {
@@ -2017,7 +2053,9 @@ else
 
             <img
                 src="<%= item.getImagePath() %>"
-                alt="<%= item.getItemName() %>">
+                alt="<%= item.getItemName() %>"
+                loading="lazy"
+                decoding="async">
 
 
 
@@ -2127,6 +2165,9 @@ else
 
 </footer>
 
+
+<!-- ZestGo PWA: service worker + install prompt -->
+<script src="js/pwa.js" defer></script>
 
 </body>
 

@@ -18,6 +18,11 @@
 
 <title>ZestGo - Restaurant Menu</title>
 
+<!-- ZestGo PWA -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F2A2E">
+<link rel="apple-touch-icon" href="Image/ZestGo-192.png">
+
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
       rel="stylesheet">
 
@@ -638,7 +643,8 @@ body::after{
 
     transition:
         transform 0.28s ease,
-        box-shadow 0.28s ease;
+        box-shadow 0.28s ease,
+        opacity 0.55s ease;
 
     will-change:transform;
 }
@@ -930,6 +936,112 @@ footer{
     letter-spacing:0.10em;
 }
 
+
+/* =========================================================
+   PAGE ANIMATIONS
+
+   FAIL-SAFE REVEAL:
+   Cards animate in via a pure CSS keyframe. No rule keeps a
+   card hidden - if the animation never runs (old browser,
+   JS off, anything), the card is simply visible. A tiny
+   script only sets --d for the left-to-right stagger.
+========================================================= */
+
+@keyframes menuCardReveal{
+
+    from{
+        opacity:0;
+        transform:translateY(36px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+
+}
+
+.menu-card{
+
+    /* backwards: hidden only during the stagger delay, then the
+       element returns to its normal styles so hover keeps working */
+    animation:
+        menuCardReveal 0.6s ease backwards;
+
+    animation-delay:
+        calc(var(--d, 0) * 70ms);
+}
+
+/* Header entrance */
+
+.header{
+
+    animation:menuHeaderIn 0.7s ease both;
+}
+
+@keyframes menuHeaderIn{
+
+    from{
+        opacity:0;
+        transform:translateY(18px);
+    }
+
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+
+}
+
+/* Button micro-interactions */
+
+.add-btn,
+.favorite-btn{
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        filter 0.2s ease;
+}
+
+.add-btn:hover,
+.favorite-btn:hover{
+
+    transform:translateY(-2px);
+
+    filter:brightness(1.06);
+
+    box-shadow:
+        0 10px 24px -10px rgba(201,162,75,0.55);
+}
+
+.add-btn:active,
+.favorite-btn:active{
+
+    transform:translateY(0) scale(0.97);
+}
+
+/* =========================================================
+   REDUCED MOTION - respect user preference
+========================================================= */
+
+@media (prefers-reduced-motion: reduce){
+
+    *,
+    *::before,
+    *::after{
+        animation-duration:0.01ms !important;
+        animation-iteration-count:1 !important;
+        transition-duration:0.01ms !important;
+    }
+
+    .menu-card{
+        opacity:1;
+        transform:none;
+        animation:none;
+    }
+
+}
 
 /* =========================================================
    TABLET
@@ -1395,7 +1507,9 @@ if(allMenusByRestaurant != null)
 
             <img
                 src="<%= menu.getImagePath() %>"
-                alt="<%= menu.getItemName() %>">
+                alt="<%= menu.getItemName() %>"
+                loading="lazy"
+                decoding="async">
 
 
             <div class="menu-content">
@@ -1529,6 +1643,35 @@ if(allMenusByRestaurant != null)
 
 </footer>
 
+
+<script>
+
+/* =====================================================
+   REVEAL STAGGER
+   The CSS animation reveals cards on its own - this only
+   adds the 0/1/2 rhythm for a nicer left-to-right cascade.
+   If this script fails, cards still appear (un-staggered).
+===================================================== */
+
+(function initMenuStagger(){
+
+    var cards =
+        document.querySelectorAll(".menu-card");
+
+    for(var i=0;i<cards.length;i++){
+
+        cards[i].style.setProperty(
+            "--d",
+            String(i % 3)
+        );
+    }
+
+})();
+
+</script>
+
+<!-- ZestGo PWA: service worker + install prompt -->
+<script src="js/pwa.js" defer></script>
 
 </body>
 

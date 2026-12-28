@@ -30,10 +30,14 @@ String userName = (String) session.getAttribute("userName");
 
 <title>ZestGo - Food Delivery</title>
 
+<!-- PERFORMANCE FIX: preconnects cut ~100-300ms of TLS handshake
+     before the first byte of fonts and the 3D library arrive -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdnjs.cloudflare.com">
+
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap"
       rel="stylesheet">
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
 <style>
 
@@ -628,8 +632,23 @@ body{
 
     margin-bottom:12px;
 
+    background-size:200% 200%;
+
     animation:
-        fadeInUp 0.9s ease 0.2s both;
+        fadeInUp 0.9s ease 0.2s both,
+        gradientShift 7s ease-in-out 1.2s infinite;
+}
+
+@keyframes gradientShift{
+
+    0%,100%{
+        background-position:0% 50%;
+    }
+
+    50%{
+        background-position:100% 50%;
+    }
+
 }
 
 .hero .eyebrow{
@@ -768,53 +787,53 @@ body{
     border:
         2px solid rgba(201,162,75,0.4);
 
-    transition:0.5s ease;
-
-    animation:
-        slideUp 0.8s ease-out both;
+    transition:
+        transform 0.5s ease,
+        box-shadow 0.5s ease,
+        border-color 0.5s ease,
+        opacity 0.7s ease;
 }
 
-@keyframes slideUp{
+/* =========================================================
+   PAGE ANIMATIONS - FAIL-SAFE REVEAL
+   Cards animate in via a pure CSS keyframe. No rule keeps a
+   card hidden - if the animation never runs (old browser,
+   JS off, anything), the card is simply visible. A tiny
+   script only sets --d for the left-to-right stagger.
+========================================================= */
+
+@keyframes cardReveal{
 
     from{
         opacity:0;
-        transform:translateY(50px);
+        transform:translateY(46px) scale(0.97);
     }
 
     to{
         opacity:1;
-        transform:translateY(0);
+        transform:translateY(0) scale(1);
     }
 
 }
 
-.card:nth-child(1){
-    animation-delay:0.1s;
+.card{
+
+    /* backwards: hidden only during the stagger delay, then the
+       element returns to its normal styles so hover keeps working */
+    animation:
+        cardReveal 0.7s ease backwards;
+
+    animation-delay:
+        calc(var(--d, 0) * 70ms);
 }
 
-.card:nth-child(2){
-    animation-delay:0.2s;
-}
-
-.card:nth-child(3){
-    animation-delay:0.3s;
-}
-
-.card:nth-child(4){
-    animation-delay:0.4s;
-}
-
-.card:nth-child(5){
-    animation-delay:0.5s;
-}
-
-.card:nth-child(6){
-    animation-delay:0.6s;
-}
+/* Hover lift replaces the reveal animation cleanly */
 
 .card:hover{
 
     transform:translateY(-12px);
+
+    transition-delay:0s;
 
     box-shadow:
         0 30px 80px rgba(15,42,46,0.4),
@@ -881,6 +900,8 @@ body{
 
     box-shadow:
         0 6px 20px rgba(201,162,75,0.35);
+
+    overflow:hidden;
 
     z-index:3;
 }
@@ -1082,6 +1103,101 @@ footer{
     z-index:5;
 
     font-weight:600;
+}
+
+/* =========================================================
+   OFFER BADGE SHIMMER
+========================================================= */
+
+.offer::after{
+
+    content:"";
+
+    position:absolute;
+
+    inset:0;
+
+    background:linear-gradient(
+        115deg,
+        transparent 30%,
+        rgba(255,255,255,0.5) 50%,
+        transparent 70%
+    );
+
+    transform:translateX(-130%);
+
+    animation:offerShine 4.5s ease-in-out infinite;
+}
+
+@keyframes offerShine{
+
+    0%,55%{
+        transform:translateX(-130%);
+    }
+
+    75%,100%{
+        transform:translateX(130%);
+    }
+
+}
+
+/* =========================================================
+   FAVORITED HEART - GENTLE HEARTBEAT
+========================================================= */
+
+.favorite.is-fav{
+    animation:heartbeat 1.8s ease-in-out infinite;
+}
+
+@keyframes heartbeat{
+
+    0%,100%{
+        transform:scale(1);
+    }
+
+    12%{
+        transform:scale(1.15);
+    }
+
+    24%{
+        transform:scale(1);
+    }
+
+}
+
+/* =========================================================
+   NAVBAR SCROLLED STATE
+========================================================= */
+
+.navbar.scrolled{
+
+    box-shadow:
+        0 14px 44px rgba(0,0,0,0.38),
+        0 0 24px rgba(201,162,75,0.12);
+
+    border-bottom-color:rgba(201,162,75,0.55);
+}
+
+/* =========================================================
+   REDUCED MOTION - respect user preference
+========================================================= */
+
+@media (prefers-reduced-motion: reduce){
+
+    *,
+    *::before,
+    *::after{
+        animation-duration:0.01ms !important;
+        animation-iteration-count:1 !important;
+        transition-duration:0.01ms !important;
+    }
+
+    .card{
+        animation:none;
+        opacity:1;
+        transform:none;
+    }
+
 }
 
 /* =========================================================
@@ -1508,8 +1624,22 @@ footer{
 
 <%
 
-FavoriteDAOimpl favDao =
-    new FavoriteDAOimpl();
+/*
+   PERFORMANCE FIX (N+1):
+   The favorite state of ALL restaurants used to be fetched with one
+   database query PER restaurant card, each opening its own connection
+   to the remote cloud database. Now it is ONE query up front.
+*/
+
+java.util.Set<Integer> favoriteIds =
+    new java.util.HashSet<>();
+
+if(userName != null){
+
+    favoriteIds =
+        new FavoriteDAOimpl()
+            .getFavoriteIds(userName);
+}
 
 List<User> allUsers =
     (List<User>)
@@ -1519,17 +1649,10 @@ if(allUsers != null){
 
     for(User user : allUsers){
 
-        boolean favorite = false;
-
-        if(userName != null){
-
-            favorite =
-                favDao.isFavorite(
-                    userName,
-                    user.getRestaurantID()
-                );
-
-        }
+        boolean favorite =
+            favoriteIds.contains(
+                user.getRestaurantID()
+            );
 
 %>
 
@@ -1630,8 +1753,11 @@ if(allUsers != null){
             <%= offer %>
         </span>
 
+        <!-- PERFORMANCE FIX: images below the fold no longer block first paint -->
         <img src="<%= user.getImagePath() %>"
-             alt="<%= user.getName() %>">
+             alt="<%= user.getName() %>"
+             loading="lazy"
+             decoding="async">
 
         <div class="card-content">
 
@@ -1690,6 +1816,29 @@ if(allUsers != null){
 <!-- =====================================================
      JAVASCRIPT
 ===================================================== -->
+
+<!-- PERFORMANCE FIX: Three.js (~600KB from CDN) used to be a blocking
+     script tag that froze the page until it downloaded. It is now
+     loaded AFTER the restaurant list has rendered. -->
+<script>
+(function loadThreeDeferred(){
+
+    var start = function(){
+
+        var s = document.createElement("script");
+
+        s.src = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+
+        document.head.appendChild(s);
+    };
+
+    if("requestIdleCallback" in window){
+        requestIdleCallback(start, { timeout: 2500 });
+    } else {
+        setTimeout(start, 800);
+    }
+})();
+</script>
 
 <script>
 
@@ -2100,6 +2249,13 @@ function animate(){
         animate
     );
 
+    /* PERFORMANCE FIX: stop rendering while the tab is hidden so the
+       3D background stops burning CPU and battery in the background. */
+
+    if(document.hidden){
+        return;
+    }
+
     time += 0.005;
 
     /* Torus */
@@ -2126,14 +2282,14 @@ function animate(){
                 Math.cos(
                     sphere.userData.angle
                 )
-                \
+                *
                 sphere.userData.radius;
 
             sphere.position.z =
                 Math.sin(
                     sphere.userData.angle
                 )
-                \
+                *
                 sphere.userData.radius;
 
             sphere.position.y =
@@ -2400,36 +2556,127 @@ if(
 }
 
 /* =====================================================
+   REVEAL STAGGER
+   The CSS animation reveals cards on its own - this only
+   adds the 0/1/2 rhythm for a nicer left-to-right cascade.
+   If this script fails, cards still appear (un-staggered).
+===================================================== */
+
+(function initCardStagger(){
+
+    var cards =
+        document.querySelectorAll(".card");
+
+    for(var i=0;i<cards.length;i++){
+
+        cards[i].style.setProperty(
+            "--d",
+            String(i % 3)
+        );
+    }
+
+})();
+
+/* =====================================================
+   FAVORITED HEART HEARTBEAT
+===================================================== */
+
+(function initHeartbeat(){
+
+    var buttons =
+        document.querySelectorAll(".favorite");
+
+    for(var i=0;i<buttons.length;i++){
+
+        if(buttons[i].textContent.indexOf("\u2764") !== -1){
+            buttons[i].classList.add("is-fav");
+        }
+    }
+
+})();
+
+/* =====================================================
+   NAVBAR SCROLL EFFECT
+===================================================== */
+
+(function initNavbarScroll(){
+
+    var navbar =
+        document.querySelector(".navbar");
+
+    if(!navbar){
+        return;
+    }
+
+    window.addEventListener(
+        "scroll",
+        function(){
+            navbar.classList.toggle(
+                "scrolled",
+                window.scrollY > 10
+            );
+        },
+        { passive:true }
+    );
+
+})();
+
+/* =====================================================
    START 3D
 ===================================================== */
 
-if(
-    document.readyState ===
-    "loading"
-){
+/*
+   PERFORMANCE FIX: 3D now starts only once the deferred Three.js
+   library is actually available, so the restaurant list never waits
+   for it. If the library fails to load, the page simply continues
+   without the 3D background.
+*/
 
-    document.addEventListener(
-        "DOMContentLoaded",
-        function(){
+(function start3DWhenReady(){
 
-            setTimeout(
-                init3D,
-                100
+    var attempts = 0;
+
+    function tryStart(){
+
+        attempts++;
+
+        if(typeof THREE !== "undefined"){
+
+            init3D();
+
+        } else if(attempts < 60){
+
+            setTimeout(tryStart, 200);
+
+        } else {
+
+            console.warn(
+                "Three.js did not load - skipping 3D background"
             );
-
         }
-    );
+    }
 
-}else{
+    if(
+        document.readyState ===
+        "loading"
+    ){
 
-    setTimeout(
-        init3D,
-        100
-    );
+        document.addEventListener(
+            "DOMContentLoaded",
+            tryStart
+        );
 
-}
+    } else {
+
+        tryStart();
+    }
+
+})();
 
 </script>
+
+<!-- ZestGo PWA: service worker + install prompt -->
+<script src="js/pwa.js" defer></script>
 
 </body>
 
