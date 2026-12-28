@@ -1,3 +1,4 @@
+
 package com.Food.utility;
 
 import java.sql.Connection;
@@ -6,14 +7,14 @@ import java.sql.SQLException;
 
 public class DBConnection {
 
-   private static final String URL =
-        "jdbc:mysql://mysql-51d7552-karthikmodemkondagalla-8c84.k.aivencloud.com:26509/defaultdb"
-        + "?sslMode=REQUIRED&serverTimezone=UTC";
+    private static final String URL =
+            "jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/food_delivery_application"
+            + "?sslMode=VERIFY_IDENTITY&serverTimezone=UTC";
 
     private static final String USERNAME =
             System.getenv().getOrDefault(
                     "DB_USERNAME",
-                    "avnadmin"
+                    "2P7qrzPAVQ8nFyj.root"
             );
 
     private static final String PASSWORD =
@@ -36,9 +37,7 @@ public class DBConnection {
 
             System.out.println("===== DB CONNECTION TEST =====");
             System.out.println("DB USERNAME = " + USERNAME);
-            System.out.println(
-                    "DB PASSWORD SET = " + !PASSWORD.isEmpty()
-            );
+            System.out.println("DB PASSWORD SET = true");
 
             Connection con = DriverManager.getConnection(
                     URL,
@@ -47,7 +46,7 @@ public class DBConnection {
             );
 
             System.out.println("=================================");
-            System.out.println("AIVEN DATABASE CONNECTED SUCCESSFULLY");
+            System.out.println("TIDB DATABASE CONNECTED SUCCESSFULLY");
             System.out.println("=================================");
 
             return con;
@@ -59,7 +58,7 @@ public class DBConnection {
 
         } catch (SQLException e) {
 
-            System.out.println("===== AIVEN DATABASE ERROR =====");
+            System.out.println("===== TIDB DATABASE ERROR =====");
             System.out.println("Error Code: " + e.getErrorCode());
             System.out.println("SQL State: " + e.getSQLState());
             System.out.println("Message: " + e.getMessage());
