@@ -25,13 +25,25 @@ public class FavoriteServlet extends HttpServlet {
 
         String userName = (String) session.getAttribute("userName");
 
-        if (userName == null) {
-            resp.sendRedirect("login.jsp");
+        if (userName == null || userName.trim().isEmpty()) {
+            resp.sendRedirect(
+                    req.getContextPath() + "/login.jsp"
+            );
             return;
         }
 
-        int restaurantId =
-                Integer.parseInt(req.getParameter("restaurantId"));
+        int restaurantId;
+
+        try {
+            restaurantId = Integer.parseInt(
+                    req.getParameter("restaurantId")
+            );
+        } catch (NumberFormatException e) {
+            resp.sendRedirect(
+                    req.getContextPath() + "/favorites"
+            );
+            return;
+        }
 
         FavoriteDAOimpl dao = new FavoriteDAOimpl();
 

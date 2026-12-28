@@ -26,9 +26,12 @@ public class DBConnection {
             Logger.getLogger(DBConnection.class.getName());
 
     private static final String URL =
-            "jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/food_delivery_application"
-            + "?sslMode=VERIFY_IDENTITY&serverTimezone=UTC"
-            + "&connectTimeout=10000&socketTimeout=30000";
+            System.getenv().getOrDefault(
+                    "DB_URL",
+                    "jdbc:mysql://gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/food_delivery_application"
+                    + "?sslMode=VERIFY_IDENTITY&serverTimezone=UTC"
+                    + "&connectTimeout=10000&socketTimeout=30000"
+            );
 
     private static final String USERNAME =
             System.getenv().getOrDefault(

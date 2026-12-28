@@ -49,7 +49,7 @@ public class UserDAOimpl implements UserDAO {
 
             System.out.println(rows + " Restaurant Inserted Successfully");
 
-        } catch (SQLException e) {
+        } catch (Exception e) {
 
             e.printStackTrace();
         }
@@ -83,7 +83,7 @@ public class UserDAOimpl implements UserDAO {
                 user.setPrice(res.getInt("Price"));
             }
 
-        } catch (SQLException e) {
+        } catch (Exception e) {
 
             e.printStackTrace();
         }
@@ -114,7 +114,7 @@ public class UserDAOimpl implements UserDAO {
                 System.out.println("Restaurant Updated Successfully");
             }
 
-        } catch (SQLException e) {
+        } catch (Exception e) {
 
             e.printStackTrace();
         }
@@ -134,7 +134,7 @@ public class UserDAOimpl implements UserDAO {
                 System.out.println("Restaurant Deleted Successfully");
             }
 
-        } catch (SQLException e) {
+        } catch (Exception e) {
 
             e.printStackTrace();
         }
@@ -168,7 +168,7 @@ public class UserDAOimpl implements UserDAO {
                 list.add(user);
             }
 
-        } catch (SQLException e) {
+        } catch (Exception e) {
 
             e.printStackTrace();
         }

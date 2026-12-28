@@ -22,6 +22,14 @@ public class OrderHistoryServlet extends HttpServlet {
         String email =
                 (String) session.getAttribute("userName");
 
+        if (email == null || email.trim().isEmpty()) {
+
+            resp.sendRedirect(
+                    req.getContextPath() + "/login.jsp"
+            );
+            return;
+        }
+
         OrderDAOimpl dao =
                 new OrderDAOimpl();
 

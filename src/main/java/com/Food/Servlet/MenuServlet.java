@@ -12,7 +12,9 @@ import javax.servlet.http.HttpServletResponse;
 import javax.servlet.http.HttpSession;
 
 import com.Food.DAOimpl.MenuDAOimpl;
+import com.Food.DAOimpl.UserDAOimpl;
 import com.Food.Model.Menu;
+import com.Food.Model.User;
 
 @WebServlet("/menu")
 public class MenuServlet extends HttpServlet {
@@ -48,21 +50,33 @@ public class MenuServlet extends HttpServlet {
 
         req.setAttribute("allMenusByRestaurant", allMenusByRestaurant);
 
-        String name = req.getParameter("Name");
-        String cuisineType = req.getParameter("CuisineType");
-        String rating = req.getParameter("Rating");
+        // Load restaurant details from the database so the header is
+        // correct even when the menu is opened without query parameters
+        // (for example from the favorites page).
+        User restaurant =
+                new UserDAOimpl().getUser(restaurantID);
 
-        if (name != null) {
-            req.getSession().setAttribute("Name", name);
-            req.getSession().setAttribute("restaurantName", name);
-        }
+        if (restaurant != null) {
 
-        if (cuisineType != null) {
-            req.getSession().setAttribute("CuisineType", cuisineType);
-        }
+            session.setAttribute(
+                    "Name",
+                    restaurant.getName()
+            );
 
-        if (rating != null) {
-            req.getSession().setAttribute("Rating", rating);
+            session.setAttribute(
+                    "restaurantName",
+                    restaurant.getName()
+            );
+
+            session.setAttribute(
+                    "CuisineType",
+                    restaurant.getCuisineType()
+            );
+
+            session.setAttribute(
+                    "Rating",
+                    String.valueOf(restaurant.getRating())
+            );
         }
 
         RequestDispatcher rd = req.getRequestDispatcher("/menu.jsp");

@@ -3,7 +3,15 @@
 
 <%
 String userName = (String) session.getAttribute("userName");
-String orderId = "ZG-" + (100000 + (int)(Math.random() * 899999));
+Object lastOrderId = session.getAttribute("lastOrderId");
+
+if(lastOrderId == null){
+    response.sendRedirect("callRestaurantServlet");
+    return;
+}
+
+String orderId = "ZG-" + lastOrderId;
+session.removeAttribute("lastOrderId");
 %>
 
 <!DOCTYPE html>

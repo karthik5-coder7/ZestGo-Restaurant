@@ -8,11 +8,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.Food.DAO.FavoriteDAO;
 import com.Food.Model.User;
 import com.Food.utility.DBConnection;
 
-public class FavoriteDAOimpl {
+public class FavoriteDAOimpl implements FavoriteDAO {
 
+    @Override
     public List<User> getFavorites(String userName) {
 
         List<User> list = new ArrayList<>();
@@ -53,6 +55,7 @@ public class FavoriteDAOimpl {
         return list;
     }
 
+    @Override
     public void addFavorite(String userName, int restaurantId) {
 
         String query =

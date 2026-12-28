@@ -21,8 +21,20 @@ import com.Food.DAOimpl.LoginDAOimpl;
 	        HttpSession session =
 	                req.getSession();
 
+	        req.setCharacterEncoding("UTF-8");
+
+	        resp.setContentType("text/html;charset=UTF-8");
+
 	        String userName =
 	                (String) session.getAttribute("userName");
+
+	        if (userName == null || userName.trim().isEmpty()) {
+
+	            resp.sendRedirect(
+	                    req.getContextPath() + "/login.jsp"
+	            );
+	            return;
+	        }
 
 	        String oldPassword =
 	                req.getParameter("oldPassword");
@@ -32,6 +44,15 @@ import com.Food.DAOimpl.LoginDAOimpl;
 
 	        String confirmPassword =
 	                req.getParameter("confirmPassword");
+
+	        if (oldPassword == null || oldPassword.isEmpty()
+	                || newPassword == null || newPassword.isEmpty()
+	                || confirmPassword == null) {
+
+	            resp.getWriter().println(
+	                    "Please fill all password fields.");
+	            return;
+	        }
 
 	        if(!newPassword.equals(confirmPassword))
 	        {

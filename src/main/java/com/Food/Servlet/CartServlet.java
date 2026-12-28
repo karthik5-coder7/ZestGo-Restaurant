@@ -39,8 +39,15 @@ public class CartServlet extends HttpServlet{
            return;
        }
 
-       int newRestaurantId =
-               Integer.parseInt(restaurantParam);
+       int newRestaurantId;
+
+       try {
+           newRestaurantId =
+                   Integer.parseInt(restaurantParam.trim());
+       } catch (NumberFormatException e) {
+           resp.sendRedirect("callRestaurantServlet");
+           return;
+       }
 
        if(cart == null ||
           restaurantId == null ||
@@ -56,17 +63,24 @@ public class CartServlet extends HttpServlet{
 
        String action = req.getParameter("action");
 
-       if("add".equals(action)){
+       try {
 
-           addItemToCart(req, cart);
+           if("add".equals(action)){
 
-       }else if("update".equals(action)){
+               addItemToCart(req, cart);
 
-           updateItemTocart(req, cart);
+           }else if("update".equals(action)){
 
-       }else if("delete".equals(action)){
+               updateItemTocart(req, cart);
 
-           deleteItemToCart(req, cart);
+           }else if("delete".equals(action)){
+
+               deleteItemToCart(req, cart);
+           }
+
+       } catch (NumberFormatException e) {
+
+           // Ignore malformed item data and show the cart.
        }
 
        session.setAttribute("cart", cart);
@@ -106,6 +120,10 @@ public class CartServlet extends HttpServlet{
 	MenuDAOimpl menuDAOimpl = new MenuDAOimpl();
 	Menu menu = menuDAOimpl.getMenu(menuId);
 	System.out.println("Menu Object = " + menu);
+
+	if (menu == null || quantity <= 0) {
+	    return;
+	}
 	
 	CartItem cartItem = new CartItem(menu.getMenuId(), 
 										menu.getRestaurantId(), 

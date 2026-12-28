@@ -15,14 +15,36 @@ public class DeleteOrderServlet extends HttpServlet {
                           HttpServletResponse resp)
             throws ServletException, IOException {
 
-        int orderId =
-                Integer.parseInt(
-                        req.getParameter("orderId"));
+        HttpSession session = req.getSession();
+
+        String email =
+                (String) session.getAttribute("userName");
+
+        if (email == null || email.trim().isEmpty()) {
+
+            resp.sendRedirect(
+                    req.getContextPath() + "/login.jsp"
+            );
+            return;
+        }
+
+        int orderId;
+
+        try {
+            orderId = Integer.parseInt(
+                    req.getParameter("orderId")
+            );
+        } catch (NumberFormatException e) {
+            resp.sendRedirect(
+                    req.getContextPath() + "/orderHistory"
+            );
+            return;
+        }
 
         OrderDAOimpl dao =
                 new OrderDAOimpl();
 
-        dao.deleteOrder(orderId);
+        dao.deleteOrder(orderId, email);
 
         resp.sendRedirect("orderHistory");
     }

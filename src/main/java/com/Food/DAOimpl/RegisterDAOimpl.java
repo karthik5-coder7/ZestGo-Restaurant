@@ -6,10 +6,11 @@ import java.sql.ResultSet;
 
 import org.mindrot.jbcrypt.BCrypt;
 
+import com.Food.DAO.RegisterDAO;
 import com.Food.Model.Register;
 import com.Food.utility.DBConnector;
 
-public class RegisterDAOimpl {
+public class RegisterDAOimpl implements RegisterDAO {
 
     private static final String CHECK_EMAIL =
             "SELECT email FROM register WHERE email=?";
@@ -18,6 +19,7 @@ public class RegisterDAOimpl {
             "INSERT INTO register(name,email,address,password,role) "
             + "VALUES(?,?,?,?,?)";
 
+    @Override
     public int addUser(Register register) {
 
         System.out.println("=================================");

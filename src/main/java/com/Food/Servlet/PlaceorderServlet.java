@@ -87,7 +87,7 @@ public class PlaceorderServlet extends HttpServlet {
         }
 
         double deliveryFee =
-                itemTotal >= 399 ? 0 : 40;
+                itemTotal >= 199 ? 0 : 40;
 
         double platformFee = 5;
 
@@ -321,6 +321,8 @@ public class PlaceorderServlet extends HttpServlet {
             // ==============================
             // SUCCESS PAGE
             // ==============================
+            session.setAttribute("lastOrderId", orderId);
+
             resp.sendRedirect(
                     req.getContextPath()
                     + "/orderSuccess.jsp"

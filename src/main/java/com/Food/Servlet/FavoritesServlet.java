@@ -31,6 +31,14 @@ import com.Food.DAOimpl.FavoriteDAOimpl;
 	        String userName =
 	                (String) session.getAttribute("userName");
 
+	        if (userName == null || userName.trim().isEmpty()) {
+
+	            resp.sendRedirect(
+	                    req.getContextPath() + "/login.jsp"
+	            );
+	            return;
+	        }
+
 	        FavoriteDAOimpl dao =
 	                new FavoriteDAOimpl();
 

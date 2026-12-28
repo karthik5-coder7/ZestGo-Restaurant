@@ -23,9 +23,26 @@ import com.Food.DAOimpl.FavoriteDAOimpl;
 	        String userName =
 	                (String) session.getAttribute("userName");
 
-	        int restaurantId =
-	                Integer.parseInt(
-	                        req.getParameter("restaurantId"));
+	        if (userName == null || userName.trim().isEmpty()) {
+
+	            resp.sendRedirect(
+	                    req.getContextPath() + "/login.jsp"
+	            );
+	            return;
+	        }
+
+	        int restaurantId;
+
+	        try {
+	            restaurantId = Integer.parseInt(
+	                    req.getParameter("restaurantId")
+	            );
+	        } catch (NumberFormatException e) {
+	            resp.sendRedirect(
+	                    req.getContextPath() + "/favorites"
+	            );
+	            return;
+	        }
 
 	        FavoriteDAOimpl dao =
 	                new FavoriteDAOimpl();

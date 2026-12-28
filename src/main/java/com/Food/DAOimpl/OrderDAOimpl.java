@@ -155,15 +155,17 @@ public class OrderDAOimpl implements OrderDAO {
         return items;
     }
 
-    public void deleteOrder(int orderId) {
+    public void deleteOrder(int orderId, String email) {
 
         String query =
-                "UPDATE orders SET isDeleted=1 WHERE orderId=?";
+                "UPDATE orders SET isDeleted=1 " +
+                "WHERE orderId=? AND email=?";
 
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(query)) {
 
             ps.setInt(1, orderId);
+            ps.setString(2, email);
             ps.executeUpdate();
 
         } catch (Exception e) {
