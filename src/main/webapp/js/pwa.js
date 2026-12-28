@@ -215,6 +215,7 @@
         "}" +
 
         "@media (max-width:600px){" +
+        "body{padding-bottom:84px !important;}" +
         "#zestgo-install-btn{bottom:16px;right:16px;padding:12px 16px;font-size:13px;}" +
         "}" +
 

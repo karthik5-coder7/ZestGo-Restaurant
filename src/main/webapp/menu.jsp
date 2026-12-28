@@ -1396,9 +1396,19 @@ footer{
             Cart
         </a>
 
+        <% if (session.getAttribute("userName") == null) { %>
+
         <a href="login.jsp">
             Login
         </a>
+
+        <% } else { %>
+
+        <a href="profile.jsp">
+            Profile
+        </a>
+
+        <% } %>
 
     </div>
 

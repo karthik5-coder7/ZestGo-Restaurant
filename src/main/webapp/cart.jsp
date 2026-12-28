@@ -1806,7 +1806,7 @@ body{
 Cart cart =
         (Cart) session.getAttribute("cart");
 
-double grandTotal = 0;
+int grandTotal = 0;
 
 Integer restaurantId =
         (Integer) session.getAttribute("restaurantId");
@@ -1883,7 +1883,7 @@ for(CartItem item : cart.getItems().values()){
 
                 <div class="price">
 
-                    ₹<%= item.getPrice() %>
+                    ₹<%= (int) item.getPrice() %>
 
                 </div>
 

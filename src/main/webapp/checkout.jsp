@@ -1723,7 +1723,7 @@ select option{
 Cart cart =
     (Cart)session.getAttribute("cart");
 
-double itemTotal = 0;
+int itemTotal = 0;
 
 
 if(cart != null &&
@@ -1774,12 +1774,12 @@ if(cart != null &&
 }
 
 
-double deliveryFee =
+int deliveryFee =
     itemTotal >= 199 ? 0 : 40;
 
-double platformFee = 5;
+int platformFee = 5;
 
-double total =
+int total =
     itemTotal
     + deliveryFee
     + platformFee;

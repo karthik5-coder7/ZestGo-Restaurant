@@ -1866,9 +1866,19 @@ footer{
             Cart
         </a>
 
+        <% if (session.getAttribute("userName") == null) { %>
+
         <a href="login.jsp">
             Login
         </a>
+
+        <% } else { %>
+
+        <a href="profile.jsp">
+            Profile
+        </a>
+
+        <% } %>
 
     </div>
 
@@ -2080,7 +2090,7 @@ else
                 <p>
 
                     Price :
-                    ₹<%= item.getPrice() %>
+                    ₹<%= (int) item.getPrice() %>
 
                 </p>
 
@@ -2110,7 +2120,7 @@ else
 
             <div class="amt">
 
-                ₹<%= order.getTotalAmount() %>
+                ₹<%= (int) order.getTotalAmount() %>
 
             </div>
 
