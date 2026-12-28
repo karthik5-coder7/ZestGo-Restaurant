@@ -737,6 +737,33 @@ h1{
 }
 
 
+.checkout-error{
+
+    width:100%;
+
+    margin-bottom:18px;
+
+    padding:13px 16px;
+
+    border-radius:12px;
+
+    background:
+        rgba(228,87,46,.12);
+
+    border:
+        1px solid
+        rgba(228,87,46,.38);
+
+    color:#ff9b7f;
+
+    font-size:13px;
+
+    line-height:1.5;
+
+    text-align:center;
+}
+
+
 /* =====================================================
    CHECKOUT BOARD
 ===================================================== */
@@ -1602,6 +1629,22 @@ select option{
         </span>
 
     </div>
+
+
+    <%
+    String checkoutError =
+            (String) request.getAttribute("error");
+
+    if (checkoutError != null) {
+    %>
+
+    <div class="checkout-error">
+        <%= com.Food.utility.HtmlUtil.escape(checkoutError) %>
+    </div>
+
+    <%
+    }
+    %>
 
 
 

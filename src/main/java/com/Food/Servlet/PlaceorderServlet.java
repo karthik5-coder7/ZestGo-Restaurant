@@ -5,6 +5,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -15,16 +17,26 @@ import javax.servlet.http.HttpSession;
 
 import com.Food.Model.Cart;
 import com.Food.Model.CartItem;
+import com.Food.Model.Menu;
 import com.Food.utility.DBConnection;
 
 @WebServlet("/placeOrderServlet")
 public class PlaceorderServlet extends HttpServlet {
+
+    private static final String[] PAYMENT_METHODS = {
+        "Cash On Delivery",
+        "UPI",
+        "Credit Card",
+        "Debit Card"
+    };
 
     @Override
     protected void doPost(
             HttpServletRequest req,
             HttpServletResponse resp)
             throws ServletException, IOException {
+
+        req.setCharacterEncoding("UTF-8");
 
         HttpSession session = req.getSession();
 
@@ -61,53 +73,248 @@ public class PlaceorderServlet extends HttpServlet {
         }
 
         // ==============================
-        // GET CUSTOMER DETAILS
+        // GET AND CHECK CUSTOMER DETAILS
         // ==============================
         String customerName =
-                req.getParameter("name");
+                trim(req.getParameter("name"));
 
         String mobile =
-                req.getParameter("mobile");
+                trim(req.getParameter("mobile"));
 
         String address =
-                req.getParameter("address");
+                trim(req.getParameter("address"));
 
         String paymentMethod =
-                req.getParameter("paymentMethod");
+                trim(req.getParameter("paymentMethod"));
 
-        // ==============================
-        // CALCULATE TOTAL
-        // ==============================
-        double itemTotal = 0;
-
-        for (CartItem item :
-                cart.getItems().values()) {
-
-            itemTotal += item.getTotalPrice();
+        if (customerName.isEmpty()) {
+            forwardError(req, resp, "Please enter your full name.");
+            return;
         }
 
-        double deliveryFee =
+        if (customerName.length() > 100) {
+            forwardError(req, resp, "Full name is too long.");
+            return;
+        }
+
+        String mobileDigits =
+                mobile.replaceAll("[^0-9]", "");
+
+        if (mobileDigits.length() == 12 &&
+                mobileDigits.startsWith("91")) {
+            mobileDigits = mobileDigits.substring(2);
+        }
+
+        if (!mobileDigits.matches("[0-9]{10}")) {
+            forwardError(
+                    req, resp,
+                    "Please enter a valid 10-digit mobile number."
+            );
+            return;
+        }
+
+        mobile = mobileDigits;
+
+        if (address.isEmpty()) {
+            forwardError(req, resp, "Please enter your delivery address.");
+            return;
+        }
+
+        if (address.length() > 500) {
+            forwardError(req, resp, "Delivery address is too long.");
+            return;
+        }
+
+        if (!isValidPaymentMethod(paymentMethod)) {
+            forwardError(
+                    req, resp,
+                    "Please select a valid payment method."
+            );
+            return;
+        }
+
+        // ==============================
+        // CHECK CART AGAINST MENU DATABASE
+        // ==============================
+        Integer sessionRestaurantId =
+                (Integer) session.getAttribute(
+                        "restaurantId"
+                );
+
+        int restaurantId = 0;
+        int itemTotal = 0;
+        boolean priceChanged = false;
+        boolean itemRemoved = false;
+
+        Map<Integer, Menu> menus =
+                new HashMap<>();
+
+        String restaurantName = null;
+
+        try (Connection checkCon =
+                     DBConnection.getConnection()) {
+
+            if (checkCon == null) {
+                throw new Exception(
+                        "Database connection failed."
+                );
+            }
+
+            for (CartItem item :
+                    cart.getItems().values()) {
+
+                if (item.getQuantity() <= 0 ||
+                        item.getQuantity() > 99) {
+
+                    forwardError(
+                            req, resp,
+                            "Invalid item quantity. Please update your cart."
+                    );
+                    return;
+                }
+
+                Menu menu = null;
+
+                try (PreparedStatement ps =
+                             checkCon.prepareStatement(
+                                     "SELECT MenuID, RestaurantID, ItemName, "
+                                     + "Price, ImagePath FROM menu "
+                                     + "WHERE MenuID=?"
+                             )) {
+
+                    ps.setInt(1, item.getMenuId());
+
+                    try (ResultSet rs = ps.executeQuery()) {
+
+                        if (rs.next()) {
+                            menu = new Menu();
+                            menu.setMenuId(rs.getInt("MenuID"));
+                            menu.setRestaurantId(rs.getInt("RestaurantID"));
+                            menu.setItemName(rs.getString("ItemName"));
+                            menu.setPrice(rs.getInt("Price"));
+                            menu.setImagePath(rs.getString("ImagePath"));
+                        }
+                    }
+                }
+
+                if (menu == null) {
+
+                    cart.removeItem(item.getMenuId());
+                    itemRemoved = true;
+                    continue;
+                }
+
+                if (restaurantId == 0) {
+                    restaurantId = menu.getRestaurantId();
+                } else if (restaurantId != menu.getRestaurantId()) {
+
+                    forwardError(
+                            req, resp,
+                            "Your cart has items from more than one restaurant. Please review your cart."
+                    );
+                    return;
+                }
+
+                if (sessionRestaurantId != null &&
+                        sessionRestaurantId != restaurantId) {
+
+                    forwardError(
+                            req, resp,
+                            "Your cart has changed. Please review your cart and try again."
+                    );
+                    return;
+                }
+
+                if (Math.abs(item.getPrice() - menu.getPrice()) > 0.001f) {
+
+                    item.setPrice(menu.getPrice());
+                    item.setName(menu.getItemName());
+                    item.setImagePath(menu.getImagePath());
+                    priceChanged = true;
+                }
+
+                menus.put(menu.getMenuId(), menu);
+
+                itemTotal += menu.getPrice() * item.getQuantity();
+            }
+
+            if (itemRemoved) {
+
+                if (cart.getItems().isEmpty()) {
+
+                    session.removeAttribute("cart");
+                    resp.sendRedirect(
+                            req.getContextPath() + "/cart.jsp"
+                    );
+                    return;
+                }
+
+                forwardError(
+                        req, resp,
+                        "Some items in your cart are no longer available and were removed. Please review your cart."
+                );
+                return;
+            }
+
+            if (priceChanged) {
+
+                session.setAttribute("cart", cart);
+
+                forwardError(
+                        req, resp,
+                        "Prices for some items changed. Please check the new total and place the order again."
+                );
+                return;
+            }
+
+            try (PreparedStatement ps =
+                         checkCon.prepareStatement(
+                                 "SELECT Name FROM food_app "
+                                 + "WHERE RestaurantID=?"
+                         )) {
+
+                ps.setInt(1, restaurantId);
+
+                try (ResultSet rs = ps.executeQuery()) {
+
+                    if (rs.next()) {
+                        restaurantName = rs.getString("Name");
+                    }
+                }
+            }
+
+            if (restaurantName == null) {
+
+                forwardError(
+                        req, resp,
+                        "This restaurant is no longer available. Please choose another restaurant."
+                );
+                return;
+            }
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            forwardError(
+                    req, resp,
+                    "Could not check your cart. Please try again."
+            );
+            return;
+        }
+
+        // ==============================
+        // CALCULATE TOTAL FROM DATABASE PRICES
+        // ==============================
+        int deliveryFee =
                 itemTotal >= 199 ? 0 : 40;
 
-        double platformFee = 5;
+        int platformFee = 5;
 
         double totalAmount =
                 itemTotal +
                 deliveryFee +
                 platformFee;
-
-        // ==============================
-        // RESTAURANT DETAILS
-        // ==============================
-        Integer restaurantId =
-                (Integer) session.getAttribute(
-                        "restaurantId"
-                );
-
-        String restaurantName =
-                (String) session.getAttribute(
-                        "restaurantName"
-                );
 
         Connection con = null;
         PreparedStatement orderStmt = null;
@@ -182,20 +389,10 @@ public class PlaceorderServlet extends HttpServlet {
                     totalAmount
             );
 
-            if (restaurantId != null) {
-
-                orderStmt.setInt(
-                        6,
-                        restaurantId
-                );
-
-            } else {
-
-                orderStmt.setNull(
-                        6,
-                        java.sql.Types.INTEGER
-                );
-            }
+            orderStmt.setInt(
+                    6,
+                    restaurantId
+            );
 
             orderStmt.setString(
                     7,
@@ -231,7 +428,7 @@ public class PlaceorderServlet extends HttpServlet {
             }
 
             // ==============================
-            // INSERT ORDER ITEMS
+            // INSERT ORDER ITEMS FROM DATABASE VALUES
             // ==============================
             String itemQuery =
                     "INSERT INTO orders_items "
@@ -242,17 +439,10 @@ public class PlaceorderServlet extends HttpServlet {
             itemStmt =
                     con.prepareStatement(itemQuery);
 
-            /*
-             * Instead of executing one INSERT
-             * for every item:
-             *
-             * executeUpdate()
-             *
-             * we add all items to a batch and
-             * execute them together.
-             */
             for (CartItem item :
                     cart.getItems().values()) {
+
+                Menu menu = menus.get(item.getMenuId());
 
                 itemStmt.setInt(
                         1,
@@ -261,17 +451,17 @@ public class PlaceorderServlet extends HttpServlet {
 
                 itemStmt.setInt(
                         2,
-                        item.getMenuId()
+                        menu.getMenuId()
                 );
 
                 itemStmt.setString(
                         3,
-                        item.getName()
+                        menu.getItemName()
                 );
 
                 itemStmt.setDouble(
                         4,
-                        item.getPrice()
+                        menu.getPrice()
                 );
 
                 itemStmt.setInt(
@@ -281,12 +471,12 @@ public class PlaceorderServlet extends HttpServlet {
 
                 itemStmt.setDouble(
                         6,
-                        item.getTotalPrice()
+                        menu.getPrice() * item.getQuantity()
                 );
 
                 itemStmt.setString(
                         7,
-                        item.getImagePath()
+                        menu.getImagePath()
                 );
 
                 itemStmt.addBatch();
@@ -351,16 +541,9 @@ public class PlaceorderServlet extends HttpServlet {
                 }
             }
 
-            resp.setContentType(
-                    "text/html;charset=UTF-8"
-            );
-
-            resp.getWriter().println(
-                    "<h3>Order Failed!</h3>"
-            );
-
-            resp.getWriter().println(
-                    "<p>Please try again.</p>"
+            forwardError(
+                    req, resp,
+                    "Order could not be saved. Please try again."
             );
 
         } finally {
@@ -409,5 +592,32 @@ public class PlaceorderServlet extends HttpServlet {
                 e.printStackTrace();
             }
         }
+    }
+
+    private static String trim(String value) {
+        return value == null ? "" : value.trim();
+    }
+
+    private static boolean isValidPaymentMethod(String value) {
+
+        for (String allowed : PAYMENT_METHODS) {
+            if (allowed.equals(value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static void forwardError(
+            HttpServletRequest req,
+            HttpServletResponse resp,
+            String message)
+            throws ServletException, IOException {
+
+        req.setAttribute("error", message);
+
+        req.getRequestDispatcher("/checkout.jsp")
+                .forward(req, resp);
     }
 }
