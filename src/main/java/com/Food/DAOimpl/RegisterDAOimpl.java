@@ -8,7 +8,7 @@ import org.mindrot.jbcrypt.BCrypt;
 
 import com.Food.DAO.RegisterDAO;
 import com.Food.Model.Register;
-import com.Food.utility.DBConnector;
+import com.Food.utility.DBConnection;
 
 public class RegisterDAOimpl implements RegisterDAO {
 
@@ -26,7 +26,7 @@ public class RegisterDAOimpl implements RegisterDAO {
         System.out.println("REGISTER DAO STARTED");
         System.out.println("=================================");
 
-        try (Connection con = DBConnector.getConnection()) {
+        try (Connection con = DBConnection.getConnection()) {
 
             System.out.println("DB CONNECTION = " + con);
 

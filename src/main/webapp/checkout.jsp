@@ -1635,6 +1635,22 @@ select option{
     String checkoutError =
             (String) request.getAttribute("error");
 
+    String oldName =
+            request.getParameter("name");
+    if (oldName == null) oldName = "";
+
+    String oldMobile =
+            request.getParameter("mobile");
+    if (oldMobile == null) oldMobile = "";
+
+    String oldAddress =
+            request.getParameter("address");
+    if (oldAddress == null) oldAddress = "";
+
+    String oldPayment =
+            request.getParameter("paymentMethod");
+    if (oldPayment == null) oldPayment = "";
+
     if (checkoutError != null) {
     %>
 
@@ -1680,6 +1696,7 @@ select option{
         type="text"
         name="name"
         placeholder="Enter your full name"
+        value="<%= com.Food.utility.HtmlUtil.escape(oldName) %>"
         required>
 
 
@@ -1694,6 +1711,7 @@ select option{
         type="text"
         name="mobile"
         placeholder="Enter your mobile number"
+        value="<%= com.Food.utility.HtmlUtil.escape(oldMobile) %>"
         required>
 
 
@@ -1707,7 +1725,7 @@ select option{
     <textarea
         name="address"
         placeholder="Enter your complete delivery address"
-        required></textarea>
+        required><%= com.Food.utility.HtmlUtil.escape(oldAddress) %></textarea>
 
 
 
@@ -1726,19 +1744,19 @@ select option{
             Select Payment Method
         </option>
 
-        <option value="Cash On Delivery">
+        <option value="Cash On Delivery" <%= "Cash On Delivery".equals(oldPayment) ? "selected" : "" %>>
             Cash On Delivery
         </option>
 
-        <option value="UPI">
+        <option value="UPI" <%= "UPI".equals(oldPayment) ? "selected" : "" %>>
             UPI
         </option>
 
-        <option value="Credit Card">
+        <option value="Credit Card" <%= "Credit Card".equals(oldPayment) ? "selected" : "" %>>
             Credit Card
         </option>
 
-        <option value="Debit Card">
+        <option value="Debit Card" <%= "Debit Card".equals(oldPayment) ? "selected" : "" %>>
             Debit Card
         </option>
 

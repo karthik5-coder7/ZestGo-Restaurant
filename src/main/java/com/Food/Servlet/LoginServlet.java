@@ -11,6 +11,7 @@ import javax.servlet.http.HttpSession;
 
 import com.Food.DAOimpl.LoginDAOimpl;
 import com.Food.Model.Login;
+import com.Food.utility.LoginAttemptLimiter;
 
 @WebServlet("/callLoginServlet")
 public class LoginServlet extends HttpServlet {
@@ -24,15 +25,29 @@ public class LoginServlet extends HttpServlet {
         String email = req.getParameter("email");
         String password = req.getParameter("password");
 
-        System.out.println("===== LOGIN REQUEST =====");
-        System.out.println("LOGIN EMAIL = " + email);
-
         if (email == null ||
                 email.trim().isEmpty() ||
                 password == null ||
                 password.isEmpty()) {
 
-            resp.sendRedirect("login.jsp");
+            resp.sendRedirect(
+                    req.getContextPath() + "/login.jsp"
+            );
+            return;
+        }
+
+        String trimmedEmail = email.trim();
+
+        String attemptKey =
+                trimmedEmail.toLowerCase()
+                + "|" + req.getRemoteAddr();
+
+        if (LoginAttemptLimiter.isLocked(attemptKey)) {
+
+            resp.sendRedirect(
+                    req.getContextPath()
+                    + "/login.jsp?error=locked"
+            );
             return;
         }
 
@@ -41,15 +56,13 @@ public class LoginServlet extends HttpServlet {
 
         Login user =
                 loginDAO.validateUser(
-                        email.trim(),
+                        trimmedEmail,
                         password
                 );
 
         if (user != null) {
 
-            System.out.println(
-                    "LOGIN SUCCESS: " + user.getEmail()
-            );
+            LoginAttemptLimiter.recordSuccess(attemptKey);
 
             /*
              * Create/reuse the user's session.
@@ -69,10 +82,6 @@ public class LoginServlet extends HttpServlet {
 
             /*
              * Redirect to Home.
-             *
-             * RestaurantServlet now uses the restaurant
-             * cache, so Home does not need to query all
-             * restaurants every time.
              */
             resp.sendRedirect(
                     req.getContextPath()
@@ -81,13 +90,15 @@ public class LoginServlet extends HttpServlet {
 
         } else {
 
-            System.out.println(
-                    "LOGIN FAILED: Invalid email or password"
-            );
+            boolean locked =
+                    LoginAttemptLimiter.recordFailure(
+                            attemptKey
+                    );
 
             resp.sendRedirect(
                     req.getContextPath()
-                    + "/login.jsp?error=invalid"
+                    + "/login.jsp?error="
+                    + (locked ? "locked" : "invalid")
             );
         }
     }

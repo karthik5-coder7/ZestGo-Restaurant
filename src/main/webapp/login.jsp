@@ -2003,7 +2003,15 @@ String loginError = request.getParameter("error");
 
 
             <%
-            if ("invalid".equals(loginError)) {
+            if ("locked".equals(loginError)) {
+            %>
+
+            <div class="login-error">
+                Too many failed login attempts. Please wait 15 minutes and try again.
+            </div>
+
+            <%
+            } else if ("invalid".equals(loginError)) {
             %>
 
             <div class="login-error">
