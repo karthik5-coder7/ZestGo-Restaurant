@@ -1340,10 +1340,11 @@ body{
 
             <div class="avatar">
 
-                <%= userName.length() >= 2
+                <%= com.Food.utility.HtmlUtil.escape(
+                    userName.length() >= 2
                     ? userName.substring(0,2).toUpperCase()
                     : userName.toUpperCase()
-                %>
+                ) %>
 
             </div>
 
@@ -1355,7 +1356,7 @@ body{
                 </div>
 
                 <div class="mail">
-                    <%= userName %>
+                    <%= com.Food.utility.HtmlUtil.escape(userName) %>
                 </div>
 
             </div>

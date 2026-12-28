@@ -1955,7 +1955,7 @@ else
 
                 <div class="restaurant">
 
-                    <%= order.getRestaurantName() %>
+                    <%= com.Food.utility.HtmlUtil.escape(order.getRestaurantName()) %>
 
                 </div>
 
@@ -2003,7 +2003,7 @@ else
                     Payment
                 </b>
 
-                <%= order.getPaymentMethod() %>
+                <%= com.Food.utility.HtmlUtil.escape(order.getPaymentMethod()) %>
 
             </p>
 
@@ -2052,8 +2052,8 @@ else
 
 
             <img
-                src="<%= item.getImagePath() %>"
-                alt="<%= item.getItemName() %>"
+                src="<%= com.Food.utility.HtmlUtil.escape(item.getImagePath()) %>"
+                alt="<%= com.Food.utility.HtmlUtil.escape(item.getItemName()) %>"
                 loading="lazy"
                 decoding="async">
 
@@ -2064,7 +2064,7 @@ else
 
                 <h3>
 
-                    <%= item.getItemName() %>
+                    <%= com.Food.utility.HtmlUtil.escape(item.getItemName()) %>
 
                 </h3>
 

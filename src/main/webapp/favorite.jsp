@@ -2180,8 +2180,8 @@ for(User user : favorites){
 
 
                 <img
-                    src="<%= user.getImagePath() %>"
-                    alt="<%= user.getName() %>">
+                    src="<%= com.Food.utility.HtmlUtil.escape(user.getImagePath()) %>"
+                    alt="<%= com.Food.utility.HtmlUtil.escape(user.getName()) %>">
 
 
                 <div class="saved-badge">
@@ -2202,21 +2202,21 @@ for(User user : favorites){
 
                 <h2>
 
-                    <%= user.getName() %>
+                    <%= com.Food.utility.HtmlUtil.escape(user.getName()) %>
 
                 </h2>
 
 
                 <p class="cuisine">
 
-                    <%= user.getCuisineType() %>
+                    <%= com.Food.utility.HtmlUtil.escape(user.getCuisineType()) %>
 
                 </p>
 
 
                 <p class="address">
 
-                    📍 <%= user.getAddress() %>
+                    📍 <%= com.Food.utility.HtmlUtil.escape(user.getAddress()) %>
 
                 </p>
 

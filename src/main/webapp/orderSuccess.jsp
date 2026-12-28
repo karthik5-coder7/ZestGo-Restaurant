@@ -1577,7 +1577,7 @@ body{
                 </div>
 
                 <div class="value">
-                    <%= userName %>
+                    <%= com.Food.utility.HtmlUtil.escape(userName) %>
                 </div>
 
             </div>

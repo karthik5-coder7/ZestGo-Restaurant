@@ -34,10 +34,7 @@ public class DBConnection {
             );
 
     private static final String USERNAME =
-            System.getenv().getOrDefault(
-                    "DB_USERNAME",
-                    "2P7qrzPAVQ8nFyj.root"
-            );
+            System.getenv("DB_USERNAME");
 
     private static final String PASSWORD =
             System.getenv("DB_PASSWORD");
@@ -109,6 +106,12 @@ public class DBConnection {
      * Creates a new TiDB Cloud connection.
      */
     private static Connection createConnection() throws SQLException {
+
+        if (USERNAME == null || USERNAME.isEmpty()) {
+            throw new SQLException(
+                    "DB_USERNAME environment variable is missing"
+            );
+        }
 
         if (PASSWORD == null || PASSWORD.isEmpty()) {
             throw new SQLException(

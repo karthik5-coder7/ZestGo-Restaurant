@@ -2,6 +2,10 @@
     contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
+<%
+String loginError = request.getParameter("error");
+%>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -1308,6 +1312,26 @@
            REGISTER
         ===================================================== */
 
+        .login-error {
+
+            margin-bottom: 20px;
+
+            padding: 12px 14px;
+
+            border-radius: 12px;
+
+            background: rgba(228,87,46,0.12);
+
+            border: 1px solid rgba(228,87,46,0.35);
+
+            color: #ff9b7f;
+
+            font-size: 13px;
+
+            text-align: center;
+        }
+
+
         .register-link {
 
             margin-top: 24px;
@@ -1976,6 +2000,19 @@
                 </p>
 
             </div>
+
+
+            <%
+            if ("invalid".equals(loginError)) {
+            %>
+
+            <div class="login-error">
+                Invalid email or password. Please try again.
+            </div>
+
+            <%
+            }
+            %>
 
 
             <!-- =================================================

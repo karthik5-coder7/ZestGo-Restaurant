@@ -1874,7 +1874,7 @@ for(CartItem item : cart.getItems().values()){
 
                 <div class="item-name">
 
-                    <%= item.getName() %>
+                    <%= com.Food.utility.HtmlUtil.escape(item.getName()) %>
 
                 </div>
 
@@ -2129,7 +2129,7 @@ if(decreaseQty <= 0){
 
 
         <a
-            href="menu?restaurantId=<%= restaurantId %>&Name=<%= session.getAttribute("Name") %>&CuisineType=<%= session.getAttribute("CuisineType") %>&Rating=<%= session.getAttribute("Rating") %>"
+            href="menu?restaurantId=<%= restaurantId %>&Name=<%= java.net.URLEncoder.encode(String.valueOf(session.getAttribute("Name")), "UTF-8") %>&CuisineType=<%= java.net.URLEncoder.encode(String.valueOf(session.getAttribute("CuisineType")), "UTF-8") %>&Rating=<%= java.net.URLEncoder.encode(String.valueOf(session.getAttribute("Rating")), "UTF-8") %>"
             class="btn add-btn">
 
             + Add More Items

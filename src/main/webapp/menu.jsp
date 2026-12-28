@@ -1420,17 +1420,17 @@ footer{
 
 
         <h1>
-            <%= session.getAttribute("Name") %>
+            <%= com.Food.utility.HtmlUtil.escape(String.valueOf(session.getAttribute("Name"))) %>
         </h1>
 
 
         <p>
-            <%= session.getAttribute("CuisineType") %>
+            <%= com.Food.utility.HtmlUtil.escape(String.valueOf(session.getAttribute("CuisineType"))) %>
         </p>
 
 
         <span class="rating">
-            <%= session.getAttribute("Rating") %> ★
+            <%= com.Food.utility.HtmlUtil.escape(String.valueOf(session.getAttribute("Rating"))) %> ★
         </span>
 
 
@@ -1506,8 +1506,8 @@ if(allMenusByRestaurant != null)
             <!-- FOOD IMAGE -->
 
             <img
-                src="<%= menu.getImagePath() %>"
-                alt="<%= menu.getItemName() %>"
+                src="<%= com.Food.utility.HtmlUtil.escape(menu.getImagePath()) %>"
+                alt="<%= com.Food.utility.HtmlUtil.escape(menu.getItemName()) %>"
                 loading="lazy"
                 decoding="async">
 
@@ -1518,14 +1518,14 @@ if(allMenusByRestaurant != null)
                 <!-- FOOD NAME -->
 
                 <h3>
-                    <%= menu.getItemName() %>
+                    <%= com.Food.utility.HtmlUtil.escape(menu.getItemName()) %>
                 </h3>
 
 
                 <!-- DESCRIPTION -->
 
                 <p class="description">
-                    <%= menu.getDescription() %>
+                    <%= com.Food.utility.HtmlUtil.escape(menu.getDescription()) %>
                 </p>
 
 

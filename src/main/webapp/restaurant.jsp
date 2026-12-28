@@ -1437,7 +1437,7 @@ footer{
                         </div>
 
                         <div class="profile-name">
-                            <%= userName %>
+                            <%= com.Food.utility.HtmlUtil.escape(userName) %>
                         </div>
 
                     </div>
@@ -1472,7 +1472,7 @@ footer{
 
                     <span class="avatar-btn"
                           aria-hidden="true">
-                        <%= initials %>
+                        <%= com.Food.utility.HtmlUtil.escape(initials) %>
                     </span>
 
                 </summary>
@@ -1483,7 +1483,7 @@ footer{
                      id="avatarDropdown">
 
                     <div class="mail">
-                        <%= userName %>
+                        <%= com.Food.utility.HtmlUtil.escape(userName) %>
                     </div>
 
                     <a href="profile.jsp">
@@ -1552,7 +1552,7 @@ footer{
     <% } else { %>
 
         <div class="mobile-user">
-            👤 <%= userName %>
+            👤 <%= com.Food.utility.HtmlUtil.escape(userName) %>
         </div>
 
         <a href="callRestaurantServlet">
@@ -1715,7 +1715,7 @@ if(allUsers != null){
     <!-- RESTAURANT LINK -->
 
     <a class="card-link"
-       href="menu?restaurantId=<%= user.getRestaurantID() %>&Name=<%= user.getName() %>&CuisineType=<%= user.getCuisineType() %>&Rating=<%= user.getRating() %>">
+       href="menu?restaurantId=<%= user.getRestaurantID() %>&Name=<%= java.net.URLEncoder.encode(String.valueOf(user.getName()), "UTF-8") %>&CuisineType=<%= java.net.URLEncoder.encode(String.valueOf(user.getCuisineType()), "UTF-8") %>&Rating=<%= user.getRating() %>">
 
         <%
 
@@ -1754,8 +1754,8 @@ if(allUsers != null){
         </span>
 
         <!-- PERFORMANCE FIX: images below the fold no longer block first paint -->
-        <img src="<%= user.getImagePath() %>"
-             alt="<%= user.getName() %>"
+        <img src="<%= com.Food.utility.HtmlUtil.escape(user.getImagePath()) %>"
+             alt="<%= com.Food.utility.HtmlUtil.escape(user.getName()) %>"
              loading="lazy"
              decoding="async">
 
@@ -1764,7 +1764,7 @@ if(allUsers != null){
             <div class="title-rating">
 
                 <h3>
-                    <%= user.getName() %>
+                    <%= com.Food.utility.HtmlUtil.escape(user.getName()) %>
                 </h3>
 
                 <span class="rating">
@@ -1776,15 +1776,15 @@ if(allUsers != null){
             </div>
 
             <p>
-                🍽️ <%= user.getCuisineType() %>
+                🍽️ <%= com.Food.utility.HtmlUtil.escape(user.getCuisineType()) %>
             </p>
 
             <p>
-                📍 <%= user.getAddress() %>
+                📍 <%= com.Food.utility.HtmlUtil.escape(user.getAddress()) %>
             </p>
 
             <small>
-                ⏱ <%= user.getDeliveryTime() %>
+                ⏱ <%= com.Food.utility.HtmlUtil.escape(user.getDeliveryTime()) %>
             </small>
 
         </div>

@@ -1745,7 +1745,7 @@ if(cart != null &&
 
         <div class="name">
 
-            <%= item.getName() %>
+            <%= com.Food.utility.HtmlUtil.escape(item.getName()) %>
 
         </div>
 
